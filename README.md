@@ -1,107 +1,99 @@
 # 🎫 Booking de Eventos - Tiempo Real
 
-Ejemplo de sistema de reservas de eventos con actualización en tiempo real utilizando [Relay Gateway](https://github.com/NeftaliYagua/Relay).
+Ejemplo de sistema de reservas de eventos con actualización en tiempo real utilizando **[Relay Gateway](https://github.com/Coderic/Relay)**.
 
-![Demo](https://img.shields.io/badge/demo-online-green)
+![HTML](https://img.shields.io/badge/HTML5-E34F26?logo=html5)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript)
+![Relay](https://img.shields.io/badge/Relay-Gateway-blueviolet)
+
+## 📖 Sobre este Ejemplo
+
+Este ejemplo funcional demuestra cómo construir un sistema de reserva de eventos (conciertos, teatro, cine, buses, vuelos) con disponibilidad en tiempo real. Este ejemplo muestra:
+
+- 🎫 **Reserva de asientos/lugares** - Selección interactiva de asientos disponibles
+- ⚡ **Disponibilidad en tiempo real** - Los asientos se bloquean automáticamente cuando otros usuarios los seleccionan
+- ⚠️ **Prevención de overbooking** - Múltiples usuarios no pueden reservar el mismo asiento
+- 📊 **Dashboard en tiempo real** - Vista administrativa de todas las reservas activas
+- 📅 **Calendario de eventos** - Selección de eventos y fechas
+- 🔔 **Notificaciones** - Alertas cuando se realizan nuevas reservas
+
+Este ejemplo pertenece a la colección de ejemplos de **[Relay Gateway](https://github.com/Coderic/Relay)**, un gateway de comunicación en tiempo real diseñado para ser inmutable y agnóstico.
 
 ## 🚀 Inicio Rápido
 
 ### Prerrequisitos
 
-1. Tener Relay Gateway ejecutándose en `http://localhost:5000`
+- Un navegador web moderno
+- Relay Gateway ejecutándose (ver [documentación de Relay](https://relay.coderic.net))
+
+### Instalación
 
 ```bash
-# Opción 1: Con Docker Compose (recomendado)
-cd infraestructura && docker compose up -d
-
-# Opción 2: Directo con npx
-npx relay-gateway
+# Clonar el repositorio
+git clone https://github.com/Coderic/booking-eventos.git
+cd booking-eventos
 ```
 
-### Ejecutar el ejemplo
+No se requiere instalación de dependencias, este ejemplo usa CDN para las librerías.
+
+### Configuración
+
+Abre `index.html` en tu navegador o sirve los archivos con un servidor HTTP simple:
 
 ```bash
-# Clonar este repositorio
-git clone https://github.com/Coderic/relay-ejemplo-booking-eventos.git
-cd relay-ejemplo-booking-eventos
+# Con Python
+python3 -m http.server 8000
 
-# Servir los archivos estáticos
-npx serve -p 8002
+# Con Node.js (http-server)
+npx http-server -p 8000
+
+# Con PHP
+php -S localhost:8000
 ```
 
-Abre http://localhost:8002 en tu navegador.
+El ejemplo se conecta automáticamente a `http://demo.relay.coderic.net` (endpoint público de Relay para pruebas).
 
-## 📖 Características
-
-- **Calendario de eventos**: Vista mensual con disponibilidad
-- **Selección de asientos**: Interfaz visual para elegir asientos
-- **Sincronización en tiempo real**: Los asientos reservados se bloquean instantáneamente
-- **Panel de administración**: Gestión de reservas y ventas
-
-### Estados de asientos
-
-- 🟢 **Disponible** - Libre para reservar
-- 🟡 **Reservado** - En proceso de compra (temporalmente bloqueado)
-- 🔴 **Vendido** - Ya fue comprado
-
-## 💻 Cómo funciona
+Para usar Relay localmente, modifica el archivo `conector.js`:
 
 ```javascript
-// Conectar a Relay
 const relay = new RelayConector('http://localhost:5000');
-await relay.conectar();
-
-// Reservar asiento (bloqueo temporal)
-relay.enviarATodos({
-  tipo: 'asiento_reservado',
-  eventoId: 'concierto-1',
-  asiento: 15,
-  sessionId: miSessionId
-});
-
-// Confirmar compra
-relay.enviarATodos({
-  tipo: 'compra_confirmada',
-  eventoId: 'concierto-1',
-  asientos: [15, 16, 17]
-});
-
-// Escuchar cambios en tiempo real
-relay.on('relay', (data) => {
-  if (data.tipo === 'asiento_reservado') {
-    // Bloquear asiento visualmente
-    bloquearAsiento(data.asiento);
-  }
-});
 ```
 
-## 🎯 Casos de uso
+Y ejecuta Relay:
 
-Este ejemplo demuestra patrones aplicables a:
+```bash
+# Opción 1: Con npx (recomendado para pruebas)
+npx @coderic/relay
 
-- 🎸 **Conciertos y festivales**
-- 🎭 **Teatro y espectáculos**
-- 🎬 **Cines**
-- 🚌 **Buses y transporte**
-- ✈️ **Vuelos**
-- 🏨 **Hoteles**
-
-## 📁 Estructura
-
+# Opción 2: Con Docker Compose
+docker compose up -d
 ```
-├── index.html      # Interfaz cliente/admin
-├── conector.js     # Cliente Relay para navegador
-├── package.json
-└── README.md
-```
+
+## 🎯 Uso
+
+1. **Abrir múltiples pestañas** del navegador para simular diferentes usuarios
+2. **Seleccionar un evento** del calendario
+3. **Elegir asientos** - Observa cómo los asientos se bloquean en tiempo real cuando otros usuarios los seleccionan
+4. **Realizar reservas** - Los asientos se reservan automáticamente
+5. **Ver el dashboard** - Monitorea todas las reservas en tiempo real desde la vista de administración
 
 ## 🔗 Enlaces
 
-- [Relay Gateway](https://github.com/NeftaliYagua/Relay)
-- [Documentación](https://neftaliyagua.github.io/Relay/)
-- [Otros ejemplos](https://github.com/Coderic?q=relay-ejemplo)
+- 📦 [Repositorio](https://github.com/Coderic/booking-eventos)
+- 🐛 [Issues](https://github.com/Coderic/booking-eventos/issues)
+- 🌐 [Demo en línea](https://coderic.org/booking-eventos/)
+- 📚 [Documentación de Relay](https://relay.coderic.net)
+- ⚡ [Relay Gateway](https://github.com/Coderic/Relay)
 
-## 📄 Licencia
+## 🛠️ Tecnologías
 
-MIT © [Coderic](https://github.com/Coderic)
+- **HTML5** - Estructura de la aplicación
+- **JavaScript (ES6+)** - Lógica de la aplicación
+- **FullCalendar** - Librería de calendario (via CDN)
+- **Socket.io** - Comunicación WebSocket (via CDN)
+- **Relay Gateway** - Gateway de comunicación en tiempo real
+- **RelayConector** - Cliente JavaScript para conectar con Relay
 
+## 📝 Licencia
+
+MIT
