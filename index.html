@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎫 Booking de Eventos - Tiempo Real</title>
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --disponible: #10b981;
+      --reservado: #f59e0b;
+      --vendido: #ef4444;
+      --primary: #6366f1;
+    }
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%);
+      min-height: 100vh;
+      color: #e0e0e0;
+    }
+    
+    .header {
+      text-align: center;
+      padding: 2rem;
+      background: rgba(0,0,0,0.3);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .header h1 { font-size: 2rem; color: white; }
+    .header p { color: #a5b4fc; margin-top: 0.5rem; }
+    
+    .status-bar {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(255,255,255,0.1);
+      border-radius: 20px;
+      font-size: 0.85rem;
+    }
+    
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot.disponible { background: var(--disponible); }
+    .dot.reservado { background: var(--reservado); }
+    .dot.vendido { background: var(--vendido); }
+    .dot.online { background: #10b981; box-shadow: 0 0 10px #10b981; }
+    
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 1rem;
+    }
+    
+    .tab {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .tab.active { background: var(--primary); }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 1.5rem;
+    }
+    
+    @media (max-width: 1000px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    
+    .panel {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 1.5rem;
+    }
+    
+    .panel h2 {
+      color: white;
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .fc {
+      background: rgba(0,0,0,0.2);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    
+    .fc-theme-standard td, .fc-theme-standard th {
+      border-color: rgba(255,255,255,0.1);
+    }
+    
+    .fc-theme-standard .fc-scrollgrid {
+      border-color: rgba(255,255,255,0.1);
+    }
+    
+    .fc-col-header-cell-cushion,
+    .fc-daygrid-day-number {
+      color: #a5b4fc !important;
+    }
+    
+    .fc-button-primary {
+      background: var(--primary) !important;
+      border: none !important;
+    }
+    
+    .fc-event {
+      cursor: pointer;
+      border: none;
+      padding: 2px 6px;
+    }
+    
+    .fc-event-disponible { background: var(--disponible) !important; }
+    .fc-event-pocos { background: var(--reservado) !important; }
+    .fc-event-agotado { background: var(--vendido) !important; }
+    
+    .evento-detalle {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: rgba(0,0,0,0.3);
+      border-radius: 12px;
+    }
+    
+    .evento-detalle h3 {
+      color: white;
+      font-size: 1.2rem;
+      margin-bottom: 0.5rem;
+    }
+    
+    .evento-detalle .fecha {
+      color: #a5b4fc;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    
+    .disponibilidad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    
+    .disp-item {
+      text-align: center;
+      padding: 0.75rem;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+    }
+    
+    .disp-item .numero {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+    
+    .disp-item .label {
+      font-size: 0.75rem;
+      color: #888;
+    }
+    
+    .disp-item.disponible .numero { color: var(--disponible); }
+    .disp-item.reservado .numero { color: var(--reservado); }
+    .disp-item.vendido .numero { color: var(--vendido); }
+    
+    .asientos-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      margin: 1rem 0;
+    }
+    
+    .asiento {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      background: var(--disponible);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      color: white;
+      transition: transform 0.2s;
+    }
+    
+    .asiento:hover:not(.vendido):not(.reservado-otro) { transform: scale(1.1); }
+    .asiento.reservado { background: var(--reservado); }
+    .asiento.reservado-otro { background: var(--reservado); opacity: 0.5; cursor: not-allowed; }
+    .asiento.vendido { background: var(--vendido); cursor: not-allowed; }
+    .asiento.seleccionado { background: var(--primary); transform: scale(1.1); }
+    
+    .escenario {
+      text-align: center;
+      padding: 0.5rem;
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.8rem;
+      color: #888;
+    }
+    
+    .btn {
+      width: 100%;
+      padding: 1rem;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(99,102,241,0.4); }
+    .btn-success { background: var(--disponible); color: white; }
+    .btn:disabled { background: #666; cursor: not-allowed; transform: none; }
+    
+    .reservas-lista {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .reserva-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      margin-bottom: 0.5rem;
+      border-left: 3px solid var(--reservado);
+    }
+    
+    .reserva-item.vendida { border-left-color: var(--disponible); }
+    
+    .reserva-item .info { flex: 1; }
+    .reserva-item h4 { color: white; font-size: 0.9rem; }
+    .reserva-item p { color: #888; font-size: 0.8rem; }
+    
+    .reserva-item button {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 6px;
+      background: var(--disponible);
+      color: white;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    
+    .log {
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 0.75rem;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      font-size: 0.75rem;
+      margin-top: 1rem;
+    }
+    
+    .log-entry { padding: 0.25rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .log-entry .time { color: #666; }
+    
+    .hidden { display: none !important; }
+    
+    .pulse { animation: pulse 2s infinite; }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🎫 Sistema de Booking - Tiempo Real</h1>
+    <p>Reserva de eventos, conciertos, teatro, cine, buses, vuelos...</p>
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="dot online" id="dot"></span>
+        <span id="estado">Conectando...</span>
+      </div>
+      <div class="status-item">
+        <span class="dot disponible"></span> Disponible
+      </div>
+      <div class="status-item">
+        <span class="dot reservado"></span> Reservado
+      </div>
+      <div class="status-item">
+        <span class="dot vendido"></span> Vendido
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="mostrarVista('cliente')">🎟️ Comprar</button>
+    <button class="tab" onclick="mostrarVista('admin')">📊 Administrar</button>
+  </div>
+
+  <div class="container">
+    <div id="vista-cliente" class="grid">
+      <div class="panel">
+        <h2>📅 Eventos</h2>
+        <div id="calendar"></div>
+      </div>
+      
+      <div class="panel">
+        <h2>🎫 Reservar</h2>
+        
+        <div id="sin-evento" style="text-align:center; padding:3rem; color:#888;">
+          <div style="font-size:3rem; margin-bottom:1rem;">👆</div>
+          <p>Selecciona un evento del calendario</p>
+        </div>
+        
+        <div id="con-evento" class="hidden">
+          <div class="evento-detalle">
+            <h3 id="evento-nombre">-</h3>
+            <div class="fecha" id="evento-fecha">-</div>
+            
+            <div class="disponibilidad">
+              <div class="disp-item disponible">
+                <div class="numero" id="num-disponible">0</div>
+                <div class="label">Disponibles</div>
+              </div>
+              <div class="disp-item reservado">
+                <div class="numero" id="num-reservado">0</div>
+                <div class="label">Reservados</div>
+              </div>
+              <div class="disp-item vendido">
+                <div class="numero" id="num-vendido">0</div>
+                <div class="label">Vendidos</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="escenario">🎭 ESCENARIO</div>
+          
+          <div class="asientos-grid" id="asientos"></div>
+          
+          <p style="text-align:center; color:#888; font-size:0.85rem; margin-bottom:1rem;">
+            Seleccionados: <strong id="seleccionados-count">0</strong> | 
+            Total: <strong id="total-precio">$0</strong>
+          </p>
+          
+          <button class="btn btn-primary" id="btn-reservar" onclick="reservar()" disabled>
+            Selecciona asientos
+          </button>
+        </div>
+        
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+
+    <div id="vista-admin" class="grid hidden">
+      <div class="panel">
+        <h2>📊 Dashboard en Tiempo Real</h2>
+        <div class="disponibilidad" style="margin-bottom:2rem;">
+          <div class="disp-item disponible">
+            <div class="numero" id="admin-disponible">0</div>
+            <div class="label">Total Disponibles</div>
+          </div>
+          <div class="disp-item reservado">
+            <div class="numero pulse" id="admin-reservado">0</div>
+            <div class="label">En Proceso</div>
+          </div>
+          <div class="disp-item vendido">
+            <div class="numero" id="admin-vendido">0</div>
+            <div class="label">Vendidos</div>
+          </div>
+        </div>
+        
+        <h2>🎫 Reservas Pendientes</h2>
+        <div class="reservas-lista" id="reservas-lista">
+          <p style="color:#888; text-align:center; padding:2rem;">Sin reservas pendientes</p>
+        </div>
+      </div>
+      
+      <div class="panel">
+        <h2>📋 Actividad en Vivo</h2>
+        <div class="log" id="admin-log" style="max-height:500px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+  <script src="conector.js"></script>
+  <script>
+    // Configuración - URL de Relay Gateway
+    const RELAY_URL = 'http://localhost:5000';
+    const PRECIO_BOLETO = 25;
+    
+    let relay;
+    let calendar;
+    let eventoActual = null;
+    let asientosSeleccionados = [];
+    let sessionId = localStorage.getItem('bookingSession') || 'user_' + Math.random().toString(36).substr(2, 9);
+    localStorage.setItem('bookingSession', sessionId);
+    
+    let eventos = {};
+    let reservas = new Map();
+    
+    const eventosIniciales = [
+      { id: 'concierto-1', title: '🎸 Rock en Vivo', date: getFutureDate(2), capacidad: 50 },
+      { id: 'teatro-1', title: '🎭 Hamlet', date: getFutureDate(5), capacidad: 40 },
+      { id: 'cine-1', title: '🎬 Premiere', date: getFutureDate(7), capacidad: 60 },
+      { id: 'bus-1', title: '🚌 Bus Madrid-Barcelona', date: getFutureDate(3), capacidad: 45 },
+      { id: 'vuelo-1', title: '✈️ Vuelo NYC', date: getFutureDate(10), capacidad: 30 },
+    ];
+    
+    function getFutureDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+    
+    eventosIniciales.forEach(e => {
+      eventos[e.id] = { ...e, asientos: Array(e.capacidad).fill('disponible') };
+    });
+
+    async function iniciar() {
+      relay = new RelayConector(RELAY_URL);
+      
+      relay.on('connect', () => {
+        document.getElementById('dot').classList.add('online');
+        document.getElementById('estado').textContent = 'Conectado';
+        log('Conectado al sistema');
+        relay.enviarATodos({ tipo: 'sync_request', sessionId });
+      });
+      
+      relay.on('disconnect', () => {
+        document.getElementById('dot').classList.remove('online');
+        document.getElementById('estado').textContent = 'Desconectado';
+      });
+      
+      relay.on('relay', (data) => manejarMensaje(data));
+      
+      await relay.conectar();
+      await relay.identificar(sessionId);
+      
+      initCalendar();
+    }
+
+    function manejarMensaje(data) {
+      switch(data.tipo) {
+        case 'sync_request':
+          if (data.sessionId !== sessionId) {
+            relay.enviarAOtros({ tipo: 'sync_response', eventos, reservas: Array.from(reservas.entries()) });
+          }
+          break;
+          
+        case 'sync_response':
+          if (data.eventos) eventos = { ...eventos, ...data.eventos };
+          if (data.reservas) data.reservas.forEach(([k,v]) => reservas.set(k, v));
+          actualizarVistas();
+          break;
+          
+        case 'asiento_reservado':
+          if (eventos[data.eventoId]) {
+            eventos[data.eventoId].asientos[data.asiento] = 'reservado';
+            if (data.sessionId !== sessionId) {
+              log(`⚡ Asiento ${data.asiento + 1} reservado por otro usuario`);
+            }
+            actualizarVistas();
+          }
+          break;
+          
+        case 'asiento_liberado':
+          if (eventos[data.eventoId]) {
+            eventos[data.eventoId].asientos[data.asiento] = 'disponible';
+            log(`🔄 Asiento ${data.asiento + 1} disponible nuevamente`);
+            actualizarVistas();
+          }
+          break;
+          
+        case 'compra_confirmada':
+          if (eventos[data.eventoId]) {
+            data.asientos.forEach(a => {
+              eventos[data.eventoId].asientos[a] = 'vendido';
+            });
+            reservas.delete(data.reservaId);
+            log(`✅ Compra confirmada: ${data.asientos.length} boletos`);
+            adminLog(`💰 Venta: ${data.asientos.length} boletos - Evento: ${eventos[data.eventoId].title}`);
+            actualizarVistas();
+          }
+          break;
+          
+        case 'nueva_reserva':
+          reservas.set(data.reservaId, data);
+          adminLog(`🎫 Nueva reserva: ${data.asientos.length} asientos - ${data.eventoNombre}`);
+          renderReservasAdmin();
+          break;
+      }
+    }
+
+    function initCalendar() {
+      calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+        initialView: 'dayGridMonth',
+        locale: 'es',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,listWeek'
+        },
+        events: eventosIniciales.map(e => ({
+          id: e.id,
+          title: e.title,
+          start: e.date,
+          className: getEventClass(e.id)
+        })),
+        eventClick: (info) => seleccionarEvento(info.event.id)
+      });
+      calendar.render();
+    }
+
+    function getEventClass(eventoId) {
+      const e = eventos[eventoId];
+      if (!e) return 'fc-event-disponible';
+      const disponibles = e.asientos.filter(a => a === 'disponible').length;
+      if (disponibles === 0) return 'fc-event-agotado';
+      if (disponibles < e.capacidad * 0.2) return 'fc-event-pocos';
+      return 'fc-event-disponible';
+    }
+
+    function seleccionarEvento(eventoId) {
+      eventoActual = eventos[eventoId];
+      if (!eventoActual) return;
+      
+      asientosSeleccionados = [];
+      
+      document.getElementById('sin-evento').classList.add('hidden');
+      document.getElementById('con-evento').classList.remove('hidden');
+      
+      document.getElementById('evento-nombre').textContent = eventoActual.title;
+      document.getElementById('evento-fecha').textContent = new Date(eventoActual.date).toLocaleDateString('es', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+      
+      renderAsientos();
+      actualizarContadores();
+    }
+
+    function renderAsientos() {
+      const container = document.getElementById('asientos');
+      container.innerHTML = '';
+      
+      eventoActual.asientos.forEach((estado, idx) => {
+        const div = document.createElement('div');
+        div.className = `asiento ${estado}`;
+        div.textContent = idx + 1;
+        div.dataset.idx = idx;
+        
+        if (estado === 'disponible') {
+          div.onclick = () => toggleAsiento(idx);
+        }
+        
+        if (asientosSeleccionados.includes(idx)) {
+          div.classList.add('seleccionado');
+        }
+        
+        container.appendChild(div);
+      });
+    }
+
+    function toggleAsiento(idx) {
+      const pos = asientosSeleccionados.indexOf(idx);
+      if (pos > -1) {
+        asientosSeleccionados.splice(pos, 1);
+      } else {
+        if (asientosSeleccionados.length >= 6) {
+          log('⚠️ Máximo 6 asientos por reserva');
+          return;
+        }
+        asientosSeleccionados.push(idx);
+      }
+      
+      renderAsientos();
+      actualizarContadores();
+    }
+
+    function actualizarContadores() {
+      if (!eventoActual) return;
+      
+      const disponibles = eventoActual.asientos.filter(a => a === 'disponible').length;
+      const reservados = eventoActual.asientos.filter(a => a === 'reservado').length;
+      const vendidos = eventoActual.asientos.filter(a => a === 'vendido').length;
+      
+      document.getElementById('num-disponible').textContent = disponibles;
+      document.getElementById('num-reservado').textContent = reservados;
+      document.getElementById('num-vendido').textContent = vendidos;
+      
+      document.getElementById('seleccionados-count').textContent = asientosSeleccionados.length;
+      document.getElementById('total-precio').textContent = `$${asientosSeleccionados.length * PRECIO_BOLETO}`;
+      
+      const btn = document.getElementById('btn-reservar');
+      btn.disabled = asientosSeleccionados.length === 0;
+      btn.textContent = asientosSeleccionados.length > 0 
+        ? `Reservar ${asientosSeleccionados.length} asiento(s) - $${asientosSeleccionados.length * PRECIO_BOLETO}`
+        : 'Selecciona asientos';
+    }
+
+    function actualizarVistas() {
+      if (eventoActual) {
+        renderAsientos();
+        actualizarContadores();
+      }
+      actualizarAdmin();
+      
+      calendar.getEvents().forEach(e => {
+        e.setProp('classNames', [getEventClass(e.id)]);
+      });
+    }
+
+    function reservar() {
+      if (asientosSeleccionados.length === 0) return;
+      
+      const reservaId = 'res_' + Date.now();
+      
+      asientosSeleccionados.forEach(idx => {
+        eventoActual.asientos[idx] = 'reservado';
+        
+        relay.enviarATodos({
+          tipo: 'asiento_reservado',
+          eventoId: eventoActual.id,
+          asiento: idx,
+          sessionId
+        });
+      });
+      
+      const reserva = {
+        reservaId,
+        eventoId: eventoActual.id,
+        eventoNombre: eventoActual.title,
+        asientos: [...asientosSeleccionados],
+        sessionId,
+        timestamp: Date.now()
+      };
+      
+      reservas.set(reservaId, reserva);
+      
+      relay.enviarATodos({ tipo: 'nueva_reserva', ...reserva });
+      
+      log(`🎫 Reserva creada: ${asientosSeleccionados.length} asientos`);
+      
+      setTimeout(() => confirmarCompra(reservaId), 3000);
+      
+      asientosSeleccionados = [];
+      actualizarVistas();
+    }
+
+    function confirmarCompra(reservaId) {
+      const reserva = reservas.get(reservaId);
+      if (!reserva) return;
+      
+      reserva.asientos.forEach(idx => {
+        eventos[reserva.eventoId].asientos[idx] = 'vendido';
+      });
+      
+      relay.enviarATodos({
+        tipo: 'compra_confirmada',
+        reservaId,
+        eventoId: reserva.eventoId,
+        asientos: reserva.asientos
+      });
+      
+      reservas.delete(reservaId);
+      actualizarVistas();
+    }
+
+    function actualizarAdmin() {
+      let totalDisp = 0, totalRes = 0, totalVend = 0;
+      
+      Object.values(eventos).forEach(e => {
+        totalDisp += e.asientos.filter(a => a === 'disponible').length;
+        totalRes += e.asientos.filter(a => a === 'reservado').length;
+        totalVend += e.asientos.filter(a => a === 'vendido').length;
+      });
+      
+      document.getElementById('admin-disponible').textContent = totalDisp;
+      document.getElementById('admin-reservado').textContent = totalRes;
+      document.getElementById('admin-vendido').textContent = totalVend;
+      
+      renderReservasAdmin();
+    }
+
+    function renderReservasAdmin() {
+      const container = document.getElementById('reservas-lista');
+      
+      if (reservas.size === 0) {
+        container.innerHTML = '<p style="color:#888; text-align:center; padding:2rem;">Sin reservas pendientes</p>';
+        return;
+      }
+      
+      container.innerHTML = '';
+      reservas.forEach((r, id) => {
+        const div = document.createElement('div');
+        div.className = 'reserva-item';
+        div.innerHTML = `
+          <div class="info">
+            <h4>${r.eventoNombre}</h4>
+            <p>Asientos: ${r.asientos.map(a => a+1).join(', ')} | $${r.asientos.length * PRECIO_BOLETO}</p>
+          </div>
+          <button onclick="confirmarCompraAdmin('${id}')">✓ Confirmar</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function confirmarCompraAdmin(reservaId) {
+      confirmarCompra(reservaId);
+    }
+
+    function mostrarVista(vista) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      document.getElementById('vista-cliente').classList.toggle('hidden', vista !== 'cliente');
+      document.getElementById('vista-admin').classList.toggle('hidden', vista !== 'admin');
+      
+      if (vista === 'admin') actualizarAdmin();
+    }
+
+    function log(msg) {
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.innerHTML = `<span class="time">${new Date().toLocaleTimeString('es')}</span> ${msg}`;
+      const el = document.getElementById('log');
+      el.insertBefore(div, el.firstChild);
+    }
+
+    function adminLog(msg) {
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.innerHTML = `<span class="time">${new Date().toLocaleTimeString('es')}</span> ${msg}`;
+      const el = document.getElementById('admin-log');
+      if (el) el.insertBefore(div, el.firstChild);
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
+
