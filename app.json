@@ -1,0 +1,24 @@
+{
+  "name": "Booking de eventos",
+  "description": "Reserva de eventos con asientos que se actualizan en tiempo real.",
+  "keywords": [
+    "relay",
+    "reserva",
+    "tiempo-real"
+  ],
+  "website": "https://io.coderic.net/booking-eventos/",
+  "repository": "https://github.com/Coderic/booking-eventos",
+  "success_url": "/",
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "buildpacks": [
+    {
+      "url": "heroku/nodejs"
+    }
+  ],
+  "stack": "heroku-24"
+}
